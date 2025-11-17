@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Widget Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .demo-content {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        /* Chat Widget Styles */
+        .chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 380px;
+            height: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow: hidden;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+
+        .chat-widget.minimized {
+            height: 60px;
+            width: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        .chat-widget.minimized .chat-header {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-widget.minimized .chat-header h3 {
+            display: none;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .chat-header-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .chat-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .language-selector {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .language-selector:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .language-selector option {
+            background: #667eea;
+            color: white;
+        }
+
+        .chat-header .minimize-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            z-index: 10;
+            position: relative;
+        }
+
+        .chat-header .minimize-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-widget.minimized .minimize-btn {
+            display: none;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.bot {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.human-escalation .message-bubble {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+            font-weight: 600;
+        }
+
+        .escalation-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 0 20px 15px 20px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn.new-chat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .action-btn.new-chat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .action-btn.close {
+            background: #6c757d;
+            color: white;
+        }
+
+        .action-btn.close:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .chat-input-container {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .chat-input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chat-widget.minimized .chat-messages,
+        .chat-widget.minimized .chat-input-container {
+            display: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            border: 1px solid #e0e0e0;
+            width: fit-content;
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1001;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .chat-toggle:active {
+            transform: scale(0.95);
+        }
+
+        /* Show toggle button when widget is minimized - using JavaScript to control */
+    </style>
+</head>
+<body>
+    <div class="demo-content">
+        <h1>Chatbot Widget Demo</h1>
+        <p>This is a demo page showing the floating chat widget. The widget will appear in the bottom-right corner.</p>
+        <p>You can ask questions about IPTV (Internet Protocol Television) and the chatbot will respond based on the knowledge base.</p>
+        <p>Try asking: "What is IPTV?" or "How does IPTV work?"</p>
+        <p>To test human escalation, try: "I want a refund" or "money back"</p>
+    </div>
+
+    <!-- Chat Widget -->
+    <div class="chat-widget" id="chatWidget">
+        <div class="chat-header" id="chatHeader">
+            <div class="chat-header-content">
+                <h3>Chat Support</h3>
+                <select class="language-selector" id="languageSelector" title="Select response language">
+                    <option value="ro">RO</option>
+                    <option value="en">EN</option>
+                </select>
+            </div>
+            <button class="minimize-btn" id="minimizeBtn">−</button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-container">
+            <input 
+                type="text" 
+                class="chat-input" 
+                id="chatInput" 
+                placeholder="Scrieți mesajul dvs..."
+                disabled
+            >
+            <button class="send-btn" id="sendBtn" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Chat Toggle Button (shown when minimized) -->
+    <button class="chat-toggle" id="chatToggle" style="display: none;">💬</button>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        const chatWidget = document.getElementById('chatWidget');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const minimizeBtn = document.getElementById('minimizeBtn');
+        const chatToggle = document.getElementById('chatToggle');
+        const chatHeader = document.getElementById('chatHeader');
+        const languageSelector = document.getElementById('languageSelector');
+
+        let conversationId = 'conv_' + Date.now();
+        let isMinimized = false;
+        let humanEscalated = false;
+        let welcomeMessage = '';
+        // Initialize language from selector - wait for DOM to be ready
+        let responseLanguage = 'ro'; // Default to Romanian
+        
+        // Set initial language after DOM is ready
+        if (languageSelector) {
+            responseLanguage = languageSelector.value || 'ro';
+            console.log('Initial language set to:', responseLanguage);
+        }
+
+        // Update placeholder and welcome message based on language
+        function updateLanguageUI() {
+            if (responseLanguage === 'en') {
+                chatInput.placeholder = 'Type your message...';
+            } else {
+                chatInput.placeholder = 'Scrieți mesajul dvs...';
+            }
+        }
+
+        // Language selector change handler - NO API CALLS, instant switching
+        languageSelector.addEventListener('change', (e) => {
+            const newLanguage = e.target.value;
+            console.log('Language changed from', responseLanguage, 'to', newLanguage);
+            
+            // Don't do anything if same language
+            if (newLanguage === responseLanguage) return;
+            
+            responseLanguage = newLanguage;
+            updateLanguageUI();
+            
+            // Only update system messages (welcome, escalation) - instant, no API calls
+            const allMessages = chatMessages.querySelectorAll('.message.bot');
+            
+            allMessages.forEach(messageDiv => {
+                const bubble = messageDiv.querySelector('.message-bubble');
+                if (bubble) {
+                    const text = bubble.textContent.trim();
+                    
+                    // Update welcome message only
+                    if (text.includes('Bună ziua') || (text.includes('Hello') && text.includes('How can I help'))) {
+                        bubble.textContent = responseLanguage === 'en' 
+                            ? 'Hello! How can I help you today?' 
+                            : 'Bună ziua! Cum vă pot ajuta astăzi?';
+                    }
+                    // Update escalation message only
+                    else if (text.includes('AI a oprit') || text.includes('AI has stopped')) {
+                        bubble.textContent = responseLanguage === 'en' 
+                            ? 'AI has stopped. A colleague will take over the conversation.' 
+                            : 'AI a oprit. Un coleg va prelua conversația.';
+                        
+                        // Update button text if escalation message
+                        const actionsDiv = messageDiv.querySelector('.escalation-actions');
+                        if (actionsDiv) {
+                            const newChatBtn = actionsDiv.querySelector('.new-chat');
+                            const closeBtn = actionsDiv.querySelector('.close');
+                            if (newChatBtn) {
+                                newChatBtn.textContent = responseLanguage === 'en' ? 'New Chat' : 'Conversație Nouă';
+                            }
+                            if (closeBtn) {
+                                closeBtn.textContent = responseLanguage === 'en' ? 'Close' : 'Închide';
+                            }
+                        }
+                    }
+                    // All other messages stay as they are - no translation
+                }
+            });
+            
+            // Update welcome message variable for future use
+            welcomeMessage = responseLanguage === 'en' 
+                ? 'Hello! How can I help you today?' 
+                : 'Bună ziua! Cum vă pot ajuta astăzi?';
+        });
+
+        // Load welcome message based on language
+        async function loadWelcomeMessage() {
+            try {
+                const response = await fetch(`${API_URL}/admin/welcome-message`);
+                const data = await response.json();
+                
+                // Use appropriate welcome message based on language
+                if (responseLanguage === 'en') {
+                    welcomeMessage = 'Hello! How can I help you today?';
+                } else {
+                    welcomeMessage = data.welcome_message || 'Bună ziua! Cum vă pot ajuta astăzi?';
+                }
+                
+                addMessage('bot', welcomeMessage);
+                chatInput.disabled = false;
+                sendBtn.disabled = false;
+                updateLanguageUI();
+            } catch (error) {
+                console.error('Error loading welcome message:', error);
+                welcomeMessage = responseLanguage === 'en' 
+                    ? 'Hello! How can I help you today?' 
+                    : 'Bună ziua! Cum vă pot ajuta astăzi?';
+                addMessage('bot', welcomeMessage);
+                chatInput.disabled = false;
+                sendBtn.disabled = false;
+                updateLanguageUI();
+            }
+        }
+
+        function addMessage(type, text, isHumanEscalation = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}${isHumanEscalation ? ' human-escalation' : ''}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+            
+            messageDiv.appendChild(bubble);
+            
+            // Add action buttons for human escalation
+            if (isHumanEscalation) {
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'escalation-actions';
+                
+                const newChatBtn = document.createElement('button');
+                newChatBtn.className = 'action-btn new-chat';
+                newChatBtn.textContent = responseLanguage === 'en' ? 'New Chat' : 'Conversație Nouă';
+                newChatBtn.addEventListener('click', () => {
+                    startNewChat();
+                });
+                
+                const closeBtn = document.createElement('button');
+                closeBtn.className = 'action-btn close';
+                closeBtn.textContent = responseLanguage === 'en' ? 'Close' : 'Închide';
+                closeBtn.addEventListener('click', () => {
+                    resetChat();
+                });
+                
+                actionsDiv.appendChild(newChatBtn);
+                actionsDiv.appendChild(closeBtn);
+                messageDiv.appendChild(actionsDiv);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Return the message div so it can be removed if needed
+            return messageDiv;
+        }
+
+        function startNewChat() {
+            // Reset conversation
+            conversationId = 'conv_' + Date.now();
+            humanEscalated = false;
+            chatMessages.innerHTML = '';
+            
+            // Clear input
+            chatInput.value = '';
+            chatInput.disabled = false;
+            sendBtn.disabled = false;
+            
+            // Show welcome message
+            const welcomeMsg = responseLanguage === 'en' 
+                ? 'Hello! How can I help you today?' 
+                : 'Bună ziua! Cum vă pot ajuta astăzi?';
+            addMessage('bot', welcomeMsg);
+            welcomeMessage = welcomeMsg;
+            
+            console.log('New chat started');
+        }
+
+        function minimizeChat() {
+            // Just minimize the chat - DON'T reset history
+            isMinimized = true;
+            chatWidget.classList.add('minimized');
+            chatToggle.style.display = 'flex';
+            console.log('Chat minimized');
+        }
+
+        function resetChat() {
+            // Reset chat history - only called by Close button
+            conversationId = 'conv_' + Date.now();
+            humanEscalated = false;
+            chatMessages.innerHTML = '';
+            
+            // Clear input
+            chatInput.value = '';
+            chatInput.disabled = false;
+            sendBtn.disabled = false;
+            
+            // Minimize the chat
+            isMinimized = true;
+            chatWidget.classList.add('minimized');
+            chatToggle.style.display = 'flex';
+            console.log('Chat reset and minimized');
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator show';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = '<span></span><span></span><span></span>';
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return typingDiv;
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        async function sendMessage() {
+            if (humanEscalated) {
+                return;
+            }
+
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            chatInput.value = '';
+            chatInput.disabled = true;
+            sendBtn.disabled = true;
+
+            const typingIndicator = showTypingIndicator();
+
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                body: JSON.stringify({
+                    message: message,
+                    conversation_id: conversationId,
+                    language: responseLanguage
+                })
+                });
+                
+                // Debug: log the request
+                console.log('Sending message with language:', responseLanguage);
+
+                hideTypingIndicator();
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    const errorMsg = errorData.error || `Server error: ${response.status} ${response.statusText}`;
+                    throw new Error(errorMsg);
+                }
+
+                const data = await response.json();
+                
+                // Check if response contains an error
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                if (data.needs_human) {
+                    humanEscalated = true;
+                    const escalationMsg = responseLanguage === 'en' 
+                        ? 'AI has stopped. A colleague will take over the conversation.' 
+                        : 'AI a oprit. Un coleg va prelua conversația.';
+                    addMessage('bot', escalationMsg, true);
+                    chatInput.disabled = true;
+                    sendBtn.disabled = true;
+                } else {
+                    addMessage('bot', data.response);
+                    chatInput.disabled = false;
+                    sendBtn.disabled = false;
+                    chatInput.focus();
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                console.error('Error sending message:', error);
+                let errorMsg;
+                if (responseLanguage === 'en') {
+                    errorMsg = 'I\'m sorry, an error occurred. ';
+                    if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                        errorMsg += 'Cannot connect to server. Please check that the backend is running on http://localhost:3000';
+                    } else {
+                        errorMsg += 'Please try again.';
+                    }
+                } else {
+                    errorMsg = 'Îmi pare rău, a apărut o eroare. ';
+                    if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                        errorMsg += 'Nu mă pot conecta la server. Verificați că backend-ul rulează pe http://localhost:3000';
+                    } else {
+                        errorMsg += 'Vă rugăm să încercați din nou.';
+                    }
+                }
+                addMessage('bot', errorMsg);
+                chatInput.disabled = false;
+                sendBtn.disabled = false;
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        minimizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent header click event
+            e.preventDefault();
+            if (!isMinimized) {
+                minimizeChat();
+            }
+        });
+
+        chatToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            if (isMinimized) {
+                isMinimized = false;
+                chatWidget.classList.remove('minimized');
+                chatToggle.style.display = 'none';
+                
+                // Only show welcome message if chat history is empty (was reset by Close button)
+                const existingMessages = chatMessages.querySelectorAll('.message');
+                if (existingMessages.length === 0) {
+                    const welcomeMsg = responseLanguage === 'en' 
+                        ? 'Hello! How can I help you today?' 
+                        : 'Bună ziua! Cum vă pot ajuta astăzi?';
+                    addMessage('bot', welcomeMsg);
+                    welcomeMessage = welcomeMsg;
+                }
+                
+                // Scroll to bottom to show latest messages
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                console.log('Chat expanded from toggle button - previous messages preserved');
+            }
+        });
+
+        chatHeader.addEventListener('click', (e) => {
+            // Only expand if minimized and not clicking interactive elements
+            if (isMinimized && 
+                e.target !== minimizeBtn && 
+                !minimizeBtn.contains(e.target) &&
+                e.target !== languageSelector &&
+                !languageSelector.contains(e.target) &&
+                e.target.tagName !== 'OPTION') {
+                isMinimized = false;
+                chatWidget.classList.remove('minimized');
+                chatToggle.style.display = 'none';
+                
+                // Only show welcome message if chat history is empty (was reset by Close button)
+                const existingMessages = chatMessages.querySelectorAll('.message');
+                if (existingMessages.length === 0) {
+                    const welcomeMsg = responseLanguage === 'en' 
+                        ? 'Hello! How can I help you today?' 
+                        : 'Bună ziua! Cum vă pot ajuta astăzi?';
+                    addMessage('bot', welcomeMsg);
+                    welcomeMessage = welcomeMsg;
+                }
+                
+                // Scroll to bottom to show latest messages
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                console.log('Chat expanded via header click - previous messages preserved');
+            }
+        });
+
+        // Initialize
+        loadWelcomeMessage();
+    </script>
+</body>
+</html>
+

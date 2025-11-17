@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Chatbot Settings</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* App Bar */
+        .app-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .app-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .app-bar-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .app-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .language-selector {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+            font-weight: 500;
+        }
+
+        .language-selector:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .language-selector option {
+            background: #667eea;
+            color: white;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 64px;
+            width: 260px;
+            height: calc(100vh - 64px);
+            background: white;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+            overflow-y: auto;
+            z-index: 999;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 16px 0;
+        }
+
+        .sidebar-menu-item {
+            margin: 4px 8px;
+        }
+
+        .sidebar-menu-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #666;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar-menu-link:hover {
+            background: #f5f7fa;
+            color: #667eea;
+        }
+
+        .sidebar-menu-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .sidebar-menu-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            margin-top: 64px;
+            padding: 32px;
+            min-height: calc(100vh - 64px);
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            padding: 32px;
+            max-width: 900px;
+        }
+
+        .content-header {
+            margin-bottom: 32px;
+        }
+
+        .content-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .content-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Login Container */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 15s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(180deg); }
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 450px;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px 40px;
+            text-align: center;
+            color: white;
+        }
+
+        .login-card-header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .login-card-header p {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .login-card-body {
+            padding: 40px;
+        }
+
+        .login-form {
+            display: block;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 30px;
+            background: #f5f7fa;
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #666;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            color: #999;
+            font-size: 18px;
+            z-index: 1;
+            transition: color 0.3s;
+        }
+
+        .form-group:focus-within .input-icon {
+            color: #667eea;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 14px 16px 14px 48px;
+            border: 2px solid #e8ecf1;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+            color: #333;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="text"]::placeholder,
+        input[type="password"]::placeholder {
+            color: #999;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 16px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .success-message {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .form-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .password-requirements {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #999;
+            line-height: 1.5;
+        }
+
+        .settings-form {
+            display: none;
+        }
+
+        .settings-form.active {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .app-bar-title {
+                font-size: 16px;
+            }
+
+            .user-info {
+                display: none;
+            }
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Chat History Modal */
+        .chat-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .chat-modal.show {
+            display: flex;
+        }
+
+        .chat-modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .chat-modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .chat-modal-close:hover {
+            background: #f5f7fa;
+        }
+
+        .chat-modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .chat-history {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-message {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .chat-message.user {
+            align-items: flex-end;
+        }
+
+        .chat-message.bot {
+            align-items: flex-start;
+        }
+
+        .chat-message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+        }
+
+        .chat-message.user .chat-message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .chat-message.bot .chat-message-bubble {
+            background: #f5f7fa;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .chat-message-time {
+            font-size: 12px;
+            color: #999;
+            padding: 0 4px;
+        }
+
+        .chat-message-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            padding: 0 4px;
+            margin-bottom: 2px;
+        }
+
+        .conversation-row {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .conversation-row:hover {
+            background: #f5f7fa;
+        }
+
+        .loading-chat {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Container -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-card">
+            <!-- Login Form -->
+            <div id="loginFormContainer">
+                <div class="login-card-header">
+                    <h1>Admin Login</h1>
+                    <p>Welcome back! Please sign in to continue</p>
+                </div>
+                <div class="login-card-body">
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" id="showLoginBtn">Login</button>
+                        <button class="tab-btn" id="showRegisterBtn">Register</button>
+                    </div>
+                    <form class="login-form" id="loginForm">
+                        <div class="form-group">
+                            <label for="loginUsername">Username</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">👤</span>
+                                <input type="text" id="loginUsername" placeholder="Enter your username" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">🔒</span>
+                                <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Sign In</button>
+                        <div class="error-message" id="loginError"></div>
+                        <div class="success-message" id="loginSuccess" style="display: none;"></div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerFormContainer" style="display: none;">
+                <div class="login-card-header">
+                    <h1>Create Account</h1>
+                    <p>Register a new admin account</p>
+                </div>
+                <div class="login-card-body">
+                    <div class="tab-buttons">
+                        <button class="tab-btn" id="showLoginBtn2">Login</button>
+                        <button class="tab-btn active" id="showRegisterBtn2">Register</button>
+                    </div>
+                    <form class="login-form" id="registerForm">
+                        <div class="form-group">
+                            <label for="registerUsername">Username</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">👤</span>
+                                <input type="text" id="registerUsername" placeholder="Choose a username" required minlength="3">
+                            </div>
+                            <div class="password-requirements">Minimum 3 characters</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="registerPassword">Password</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">🔒</span>
+                                <input type="password" id="registerPassword" placeholder="Create a password" required minlength="6">
+                            </div>
+                            <div class="password-requirements">Minimum 6 characters</div>
+                        </div>
+                        <button type="submit" class="btn">Create Account</button>
+                        <div class="error-message" id="registerError"></div>
+                        <div class="success-message" id="registerSuccess" style="display: none;"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel (shown after login) -->
+    <div id="adminPanel" class="hidden">
+        <!-- App Bar -->
+        <div class="app-bar">
+            <div class="app-bar-left">
+                <div class="app-bar-title">🤖 Chatbot Admin Panel</div>
+            </div>
+            <div class="app-bar-right">
+                <select class="language-selector" id="languageSelector" title="Select language">
+                    <option value="en">EN</option>
+                    <option value="ro">RO</option>
+                </select>
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <span id="userName">Admin</span>
+                </div>
+                <button class="logout-btn" id="logoutBtn">Logout</button>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <ul class="sidebar-menu">
+                <li class="sidebar-menu-item">
+                    <a href="#" class="sidebar-menu-link active" data-page="settings">
+                        <span class="sidebar-menu-icon">⚙️</span>
+                        <span>Settings</span>
+                    </a>
+                </li>
+                <li class="sidebar-menu-item">
+                    <a href="#" class="sidebar-menu-link" data-page="users">
+                        <span class="sidebar-menu-icon">👥</span>
+                        <span>Users</span>
+                    </a>
+                </li>
+                <li class="sidebar-menu-item">
+                    <a href="#" class="sidebar-menu-link" data-page="conversations">
+                        <span class="sidebar-menu-icon">💬</span>
+                        <span>Conversations</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Settings Page -->
+            <div class="content-card" id="settingsPage">
+                <div class="content-header">
+                    <h2 class="content-title">Chatbot Settings</h2>
+                    <p class="content-subtitle">Configure your chatbot's behavior and responses</p>
+                </div>
+                <div class="success-message" id="successMessage">Settings saved successfully!</div>
+                <div class="error-message" id="errorMessage"></div>
+                <form class="settings-form active" id="settingsForm">
+                    <div class="form-group">
+                        <label for="welcomeMessage">Welcome Message</label>
+                        <input type="text" id="welcomeMessage" placeholder="Bună ziua! Cum vă pot ajuta astăzi?">
+                    </div>
+                    <div class="form-group">
+                        <label for="fallbackMessage">Fallback Message</label>
+                        <textarea id="fallbackMessage" placeholder="Îmi pare rău, nu am găsit informații relevante..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="toneInstructions">Tone Instructions</label>
+                        <textarea id="toneInstructions" placeholder="Răspunde întotdeauna într-un ton prietenos..."></textarea>
+                    </div>
+                    <button type="submit" class="btn">Save Settings</button>
+                </form>
+            </div>
+
+            <!-- Users Page -->
+            <div class="content-card hidden" id="usersPage">
+                <div class="content-header">
+                    <h2 class="content-title">Users</h2>
+                    <p class="content-subtitle">Manage admin users</p>
+                </div>
+                <div id="usersList">
+                    <p style="color: #666;" data-translate="loadingUsers">Loading users...</p>
+                </div>
+            </div>
+
+            <!-- Conversations Page -->
+            <div class="content-card hidden" id="conversationsPage">
+                <div class="content-header">
+                    <h2 class="content-title">Conversations</h2>
+                    <p class="content-subtitle">View and manage chat conversations</p>
+                </div>
+                <div id="conversationsList">
+                    <p style="color: #666;" data-translate="loadingConversations">Loading conversations...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat History Modal -->
+    <div class="chat-modal" id="chatModal">
+        <div class="chat-modal-content">
+            <div class="chat-modal-header">
+                <h3 class="chat-modal-title" id="chatModalTitle">Chat History</h3>
+                <button class="chat-modal-close" id="chatModalClose">&times;</button>
+            </div>
+            <div class="chat-modal-body" id="chatModalBody">
+                <div class="loading-chat">Loading chat history...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // Translations
+        const translations = {
+            en: {
+                // App Bar
+                appTitle: 'Chatbot Admin Panel',
+                logout: 'Logout',
+                
+                // Sidebar
+                settings: 'Settings',
+                users: 'Users',
+                conversations: 'Conversations',
+                
+                // Login/Register
+                login: 'Login',
+                register: 'Register',
+                adminLogin: 'Admin Login',
+                adminRegister: 'Admin Register',
+                username: 'Username',
+                password: 'Password',
+                usernameMin: 'Username (min 3 characters)',
+                passwordMin: 'Password (min 6 characters)',
+                loginSuccess: 'Login successful!',
+                registerSuccess: 'Registration successful! You can now login.',
+                invalidCredentials: 'Invalid username or password',
+                registrationFailed: 'Registration failed',
+                usernameExists: 'Username already exists',
+                serverError: 'Error connecting to server. Make sure the backend is running.',
+                
+                // Settings Page
+                chatbotSettings: 'Chatbot Settings',
+                settingsSubtitle: 'Configure your chatbot\'s behavior and responses',
+                welcomeMessage: 'Welcome Message',
+                fallbackMessage: 'Fallback Message',
+                toneInstructions: 'Tone Instructions',
+                saveSettings: 'Save Settings',
+                settingsSaved: 'Settings saved successfully!',
+                settingsLoadError: 'Error loading settings. Make sure the backend is running.',
+                settingsSaveError: 'Error saving settings. Make sure the backend is running.',
+                
+                // Users Page
+                usersTitle: 'Users',
+                usersSubtitle: 'Manage admin users',
+                loadingUsers: 'Loading users...',
+                noUsers: 'No users found.',
+                usersLoadError: 'Error loading users. Make sure the backend is running.',
+                createdAt: 'Created At',
+                
+                // Conversations Page
+                conversationsTitle: 'Conversations',
+                conversationsSubtitle: 'View and manage chat conversations',
+                loadingConversations: 'Loading conversations...',
+                noConversations: 'No conversations found.',
+                conversationsLoadError: 'Error loading conversations. Make sure the backend is running.',
+                conversationId: 'Conversation ID',
+                messages: 'Messages',
+                lastUpdated: 'Last Updated',
+                showing: 'Showing',
+                of: 'of',
+                conversations: 'conversations',
+                chatHistory: 'Chat History',
+                loadingChat: 'Loading chat history...',
+                noMessages: 'No messages in this conversation.',
+                user: 'User',
+                bot: 'Bot',
+                close: 'Close'
+            },
+            ro: {
+                // App Bar
+                appTitle: 'Panou Admin Chatbot',
+                logout: 'Deconectare',
+                
+                // Sidebar
+                settings: 'Setări',
+                users: 'Utilizatori',
+                conversations: 'Conversații',
+                
+                // Login/Register
+                login: 'Autentificare',
+                register: 'Înregistrare',
+                adminLogin: 'Autentificare Admin',
+                adminRegister: 'Înregistrare Admin',
+                username: 'Nume utilizator',
+                password: 'Parolă',
+                usernameMin: 'Nume utilizator (min 3 caractere)',
+                passwordMin: 'Parolă (min 6 caractere)',
+                loginSuccess: 'Autentificare reușită!',
+                registerSuccess: 'Înregistrare reușită! Acum vă puteți autentifica.',
+                invalidCredentials: 'Nume utilizator sau parolă incorectă',
+                registrationFailed: 'Înregistrare eșuată',
+                usernameExists: 'Nume utilizator deja existent',
+                serverError: 'Eroare la conectarea la server. Verificați că backend-ul rulează.',
+                
+                // Settings Page
+                chatbotSettings: 'Setări Chatbot',
+                settingsSubtitle: 'Configurați comportamentul și răspunsurile chatbot-ului',
+                welcomeMessage: 'Mesaj de Bun Venit',
+                fallbackMessage: 'Mesaj de Rezervă',
+                toneInstructions: 'Instrucțiuni de Ton',
+                saveSettings: 'Salvează Setările',
+                settingsSaved: 'Setările au fost salvate cu succes!',
+                settingsLoadError: 'Eroare la încărcarea setărilor. Verificați că backend-ul rulează.',
+                settingsSaveError: 'Eroare la salvarea setărilor. Verificați că backend-ul rulează.',
+                
+                // Users Page
+                usersTitle: 'Utilizatori',
+                usersSubtitle: 'Gestionați utilizatorii admin',
+                loadingUsers: 'Se încarcă utilizatorii...',
+                noUsers: 'Nu s-au găsit utilizatori.',
+                usersLoadError: 'Eroare la încărcarea utilizatorilor. Verificați că backend-ul rulează.',
+                createdAt: 'Creat La',
+                
+                // Conversations Page
+                conversationsTitle: 'Conversații',
+                conversationsSubtitle: 'Vizualizați și gestionați conversațiile chat',
+                loadingConversations: 'Se încarcă conversațiile...',
+                noConversations: 'Nu s-au găsit conversații.',
+                conversationsLoadError: 'Eroare la încărcarea conversațiilor. Verificați că backend-ul rulează.',
+                conversationId: 'ID Conversație',
+                messages: 'Mesaje',
+                lastUpdated: 'Ultima Actualizare',
+                showing: 'Se afișează',
+                of: 'din',
+                conversations: 'conversații',
+                chatHistory: 'Istoric Chat',
+                loadingChat: 'Se încarcă istoricul chat-ului...',
+                noMessages: 'Nu există mesaje în această conversație.',
+                user: 'Utilizator',
+                bot: 'Bot',
+                close: 'Închide'
+            }
+        };
+
+        // Get current language from localStorage or default to 'en'
+        let currentLanguage = localStorage.getItem('adminLanguage') || 'en';
+
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const settingsForm = document.getElementById('settingsForm');
+        const loginContainer = document.getElementById('loginContainer');
+        const adminPanel = document.getElementById('adminPanel');
+        const loginError = document.getElementById('loginError');
+        const registerError = document.getElementById('registerError');
+        const loginSuccess = document.getElementById('loginSuccess');
+        const registerSuccess = document.getElementById('registerSuccess');
+        const successMessage = document.getElementById('successMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const showLoginBtn = document.getElementById('showLoginBtn');
+        const showRegisterBtn = document.getElementById('showRegisterBtn');
+        const showLoginBtn2 = document.getElementById('showLoginBtn2');
+        const showRegisterBtn2 = document.getElementById('showRegisterBtn2');
+        const loginFormContainer = document.getElementById('loginFormContainer');
+        const registerFormContainer = document.getElementById('registerFormContainer');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userName = document.getElementById('userName');
+        const userAvatar = document.getElementById('userAvatar');
+        const languageSelector = document.getElementById('languageSelector');
+
+        // Sidebar navigation
+        const sidebarLinks = document.querySelectorAll('.sidebar-menu-link');
+        const pages = {
+            settings: document.getElementById('settingsPage'),
+            users: document.getElementById('usersPage'),
+            conversations: document.getElementById('conversationsPage')
+        };
+
+        sidebarLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const page = link.getAttribute('data-page');
+                
+                // Update active state
+                sidebarLinks.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+                
+                // Show selected page
+                Object.values(pages).forEach(p => p.classList.add('hidden'));
+                if (pages[page]) {
+                    pages[page].classList.remove('hidden');
+                    
+                    // Load page data
+                    if (page === 'users') {
+                        loadUsers();
+                    } else if (page === 'conversations') {
+                        loadConversations();
+                    }
+                }
+            });
+        });
+
+        // Function to update all text based on current language
+        function updateLanguage() {
+            const t = translations[currentLanguage];
+            
+            // Update app bar
+            if (document.querySelector('.app-bar-title')) {
+                document.querySelector('.app-bar-title').textContent = `🤖 ${t.appTitle}`;
+            }
+            if (logoutBtn) {
+                logoutBtn.textContent = t.logout;
+            }
+            
+            // Update sidebar
+            const sidebarItems = document.querySelectorAll('.sidebar-menu-link span:not(.sidebar-menu-icon)');
+            if (sidebarItems.length >= 3) {
+                sidebarItems[0].textContent = t.settings;
+                sidebarItems[1].textContent = t.users;
+                sidebarItems[2].textContent = t.conversations;
+            }
+            
+            // Update login/register forms
+            if (showLoginBtn) showLoginBtn.textContent = t.login;
+            if (showRegisterBtn) showRegisterBtn.textContent = t.register;
+            
+            const loginTitle = loginFormContainer?.querySelector('h1');
+            if (loginTitle) loginTitle.textContent = t.adminLogin;
+            
+            const registerTitle = registerFormContainer?.querySelector('h1');
+            if (registerTitle) registerTitle.textContent = t.adminRegister;
+            
+            const loginUsernameLabel = document.querySelector('#loginForm label[for="loginUsername"]');
+            if (loginUsernameLabel) loginUsernameLabel.textContent = t.username;
+            
+            const loginPasswordLabel = document.querySelector('#loginForm label[for="loginPassword"]');
+            if (loginPasswordLabel) loginPasswordLabel.textContent = t.password;
+            
+            const loginSubmitBtn = document.querySelector('#loginForm .btn');
+            if (loginSubmitBtn) loginSubmitBtn.textContent = t.login;
+            
+            const registerUsernameLabel = document.querySelector('#registerForm label[for="registerUsername"]');
+            if (registerUsernameLabel) registerUsernameLabel.textContent = t.usernameMin;
+            
+            const registerPasswordLabel = document.querySelector('#registerForm label[for="registerPassword"]');
+            if (registerPasswordLabel) registerPasswordLabel.textContent = t.passwordMin;
+            
+            const registerSubmitBtn = document.querySelector('#registerForm .btn');
+            if (registerSubmitBtn) registerSubmitBtn.textContent = t.register;
+            
+            // Update settings page
+            const settingsTitle = document.querySelector('#settingsPage .content-title');
+            if (settingsTitle) settingsTitle.textContent = t.chatbotSettings;
+            
+            const settingsSubtitle = document.querySelector('#settingsPage .content-subtitle');
+            if (settingsSubtitle) settingsSubtitle.textContent = t.settingsSubtitle;
+            
+            const welcomeLabel = document.querySelector('#settingsForm label[for="welcomeMessage"]');
+            if (welcomeLabel) welcomeLabel.textContent = t.welcomeMessage;
+            
+            const fallbackLabel = document.querySelector('#settingsForm label[for="fallbackMessage"]');
+            if (fallbackLabel) fallbackLabel.textContent = t.fallbackMessage;
+            
+            const toneLabel = document.querySelector('#settingsForm label[for="toneInstructions"]');
+            if (toneLabel) toneLabel.textContent = t.toneInstructions;
+            
+            const saveBtn = document.querySelector('#settingsForm .btn');
+            if (saveBtn) saveBtn.textContent = t.saveSettings;
+            
+            // Update users page
+            const usersTitle = document.querySelector('#usersPage .content-title');
+            if (usersTitle) usersTitle.textContent = t.usersTitle;
+            
+            const usersSubtitle = document.querySelector('#usersPage .content-subtitle');
+            if (usersSubtitle) usersSubtitle.textContent = t.usersSubtitle;
+            
+            // Update conversations page
+            const conversationsTitle = document.querySelector('#conversationsPage .content-title');
+            if (conversationsTitle) conversationsTitle.textContent = t.conversationsTitle;
+            
+            const conversationsSubtitle = document.querySelector('#conversationsPage .content-subtitle');
+            if (conversationsSubtitle) conversationsSubtitle.textContent = t.conversationsSubtitle;
+            
+            // Update loading messages
+            const loadingUsers = document.querySelector('#usersList p[data-translate="loadingUsers"]');
+            if (loadingUsers) loadingUsers.textContent = t.loadingUsers;
+            
+            const loadingConversations = document.querySelector('#conversationsList p[data-translate="loadingConversations"]');
+            if (loadingConversations) loadingConversations.textContent = t.loadingConversations;
+            
+            // Update modal title and labels if modal is open
+            const chatModal = document.getElementById('chatModal');
+            const chatModalTitle = document.getElementById('chatModalTitle');
+            if (chatModal && chatModalTitle && chatModal.classList.contains('show')) {
+                const currentTitle = chatModalTitle.textContent;
+                // Extract conversation ID from title (format: "Chat History - conv_xxx")
+                const match = currentTitle.match(/- (.+)$/);
+                if (match) {
+                    chatModalTitle.textContent = `${t.chatHistory} - ${match[1]}`;
+                }
+                
+                // Update message labels in chat history
+                const messageLabels = document.querySelectorAll('.chat-message-label');
+                messageLabels.forEach(label => {
+                    const messageDiv = label.closest('.chat-message');
+                    if (messageDiv) {
+                        if (messageDiv.classList.contains('user')) {
+                            label.textContent = t.user;
+                        } else if (messageDiv.classList.contains('bot')) {
+                            label.textContent = t.bot;
+                        }
+                    }
+                });
+            }
+        }
+
+        // Language selector change handler
+        if (languageSelector) {
+            languageSelector.value = currentLanguage;
+            languageSelector.addEventListener('change', (e) => {
+                currentLanguage = e.target.value;
+                localStorage.setItem('adminLanguage', currentLanguage);
+                updateLanguage();
+                
+                // Reload page data if needed
+                if (!adminPanel.classList.contains('hidden')) {
+                    if (!pages.settings.classList.contains('hidden')) {
+                        loadSettings();
+                    } else if (!pages.users.classList.contains('hidden')) {
+                        loadUsers();
+                    } else if (!pages.conversations.classList.contains('hidden')) {
+                        loadConversations();
+                    }
+                }
+            });
+        }
+
+        // Check if already logged in
+        if (localStorage.getItem('adminLoggedIn') === 'true') {
+            showAdminPanel();
+            loadSettings();
+            const username = localStorage.getItem('adminUsername') || 'Admin';
+            userName.textContent = username;
+            userAvatar.textContent = username.charAt(0).toUpperCase();
+        }
+        
+        // Initialize language on page load
+        updateLanguage();
+
+        // Toggle between login and register forms
+        const switchToLogin = () => {
+            loginFormContainer.style.display = 'block';
+            registerFormContainer.style.display = 'none';
+            if (showLoginBtn) {
+                showLoginBtn.classList.add('active');
+                showRegisterBtn.classList.remove('active');
+            }
+            if (showLoginBtn2) {
+                showLoginBtn2.classList.add('active');
+                showRegisterBtn2.classList.remove('active');
+            }
+        };
+
+        const switchToRegister = () => {
+            loginFormContainer.style.display = 'none';
+            registerFormContainer.style.display = 'block';
+            if (showRegisterBtn) {
+                showRegisterBtn.classList.add('active');
+                showLoginBtn.classList.remove('active');
+            }
+            if (showRegisterBtn2) {
+                showRegisterBtn2.classList.add('active');
+                showLoginBtn2.classList.remove('active');
+            }
+        };
+
+        if (showLoginBtn) {
+            showLoginBtn.addEventListener('click', switchToLogin);
+        }
+        if (showRegisterBtn) {
+            showRegisterBtn.addEventListener('click', switchToRegister);
+        }
+        if (showLoginBtn2) {
+            showLoginBtn2.addEventListener('click', switchToLogin);
+        }
+        if (showRegisterBtn2) {
+            showRegisterBtn2.addEventListener('click', switchToRegister);
+        }
+
+        // Login form submission
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            loginError.classList.remove('show');
+            loginSuccess.classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_URL}/admin/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('adminLoggedIn', 'true');
+                    localStorage.setItem('adminUsername', username);
+                    const t = translations[currentLanguage];
+                    loginSuccess.textContent = t.loginSuccess;
+                    loginSuccess.classList.add('show');
+                    setTimeout(() => {
+                        showAdminPanel();
+                        loadSettings();
+                        userName.textContent = username;
+                        userAvatar.textContent = username.charAt(0).toUpperCase();
+                        updateLanguage(); // Update language after showing admin panel
+                    }, 1000);
+                } else {
+                    const t = translations[currentLanguage];
+                    loginError.textContent = data.error || t.invalidCredentials;
+                    loginError.classList.add('show');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                const t = translations[currentLanguage];
+                loginError.textContent = t.serverError;
+                loginError.classList.add('show');
+            }
+        });
+
+        // Register form submission
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const password = document.getElementById('registerPassword').value;
+
+            registerError.classList.remove('show');
+            registerSuccess.classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_URL}/admin/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const t = translations[currentLanguage];
+                    registerSuccess.textContent = t.registerSuccess;
+                    registerSuccess.classList.add('show');
+                    // Clear form
+                    document.getElementById('registerUsername').value = '';
+                    document.getElementById('registerPassword').value = '';
+                    // Switch to login after 2 seconds
+                    setTimeout(() => {
+                        switchToLogin();
+                        document.getElementById('loginUsername').value = username;
+                        registerSuccess.classList.remove('show');
+                    }, 2000);
+                } else {
+                    const t = translations[currentLanguage];
+                    registerError.textContent = data.error || t.registrationFailed;
+                    registerError.classList.add('show');
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                const t = translations[currentLanguage];
+                registerError.textContent = t.serverError;
+                registerError.classList.add('show');
+            }
+        });
+
+        function showAdminPanel() {
+            loginContainer.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+        }
+
+        // Logout functionality
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('adminLoggedIn');
+            localStorage.removeItem('adminUsername');
+            adminPanel.classList.add('hidden');
+            loginContainer.classList.remove('hidden');
+            // Clear forms
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('registerUsername').value = '';
+            document.getElementById('registerPassword').value = '';
+            // Reset to login form
+            showLoginBtn.click();
+        });
+
+        async function loadSettings() {
+            try {
+                const response = await fetch(`${API_URL}/admin/settings`);
+                const settings = await response.json();
+                
+                document.getElementById('welcomeMessage').value = settings.welcome_message || '';
+                document.getElementById('fallbackMessage').value = settings.fallback_message || '';
+                document.getElementById('toneInstructions').value = settings.tone_instructions || '';
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                const t = translations[currentLanguage];
+                errorMessage.textContent = t.settingsLoadError;
+                errorMessage.classList.add('show');
+            }
+        }
+
+        async function loadUsers() {
+            const usersList = document.getElementById('usersList');
+            const t = translations[currentLanguage];
+            try {
+                const response = await fetch(`${API_URL}/admin/users`);
+                const data = await response.json();
+                
+                if (data.users && data.users.length > 0) {
+                    usersList.innerHTML = `
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: #f5f7fa; border-bottom: 2px solid #e0e0e0;">
+                                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666;">${t.username}</th>
+                                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666;">${t.createdAt}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.users.map(user => `
+                                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                                            <td style="padding: 12px; color: #333;">${user.username}</td>
+                                            <td style="padding: 12px; color: #666; font-size: 14px;">${new Date(user.created_at).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    usersList.innerHTML = `<p style="color: #666;">${t.noUsers}</p>`;
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                usersList.innerHTML = `<p style="color: #f44336;">${t.usersLoadError}</p>`;
+            }
+        }
+
+        async function loadConversations() {
+            const conversationsList = document.getElementById('conversationsList');
+            const t = translations[currentLanguage];
+            try {
+                const response = await fetch(`${API_URL}/admin/conversations`);
+                const data = await response.json();
+                
+                if (data.conversations && data.conversations.length > 0) {
+                    conversationsList.innerHTML = `
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: #f5f7fa; border-bottom: 2px solid #e0e0e0;">
+                                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666;">${t.conversationId}</th>
+                                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666;">${t.messages}</th>
+                                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666;">${t.lastUpdated}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.conversations.slice(0, 20).map(conv => `
+                                        <tr class="conversation-row" style="border-bottom: 1px solid #e0e0e0;" data-conversation-id="${conv.id}">
+                                            <td style="padding: 12px; color: #333; font-size: 12px;">${conv.id}</td>
+                                            <td style="padding: 12px; color: #666; font-size: 14px;">${conv.messages ? conv.messages.length : 0} ${t.messages.toLowerCase()}</td>
+                                            <td style="padding: 12px; color: #666; font-size: 14px;">${new Date(conv.updated_at || conv.created_at).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                            ${data.conversations.length > 20 ? `<p style="margin-top: 16px; color: #666; font-size: 14px;">${t.showing} 20 ${t.of} ${data.conversations.length} ${t.conversations}</p>` : ''}
+                        </div>
+                    `;
+                    // Attach click handlers to rows
+                    setTimeout(() => {
+                        attachConversationRowHandlers();
+                    }, 100);
+                } else {
+                    conversationsList.innerHTML = `<p style="color: #666;">${t.noConversations}</p>`;
+                }
+            } catch (error) {
+                console.error('Error loading conversations:', error);
+                conversationsList.innerHTML = `<p style="color: #f44336;">${t.conversationsLoadError}</p>`;
+            }
+        }
+
+        // Chat History Modal
+        const chatModal = document.getElementById('chatModal');
+        const chatModalClose = document.getElementById('chatModalClose');
+        const chatModalTitle = document.getElementById('chatModalTitle');
+        const chatModalBody = document.getElementById('chatModalBody');
+
+        // Close modal handlers
+        if (chatModalClose) {
+            chatModalClose.addEventListener('click', () => {
+                chatModal.classList.remove('show');
+            });
+        }
+
+        // Close modal when clicking outside
+        if (chatModal) {
+            chatModal.addEventListener('click', (e) => {
+                if (e.target === chatModal) {
+                    chatModal.classList.remove('show');
+                }
+            });
+        }
+
+        // Function to load and display chat history
+        async function showChatHistory(conversationId) {
+            const t = translations[currentLanguage];
+            chatModalTitle.textContent = `${t.chatHistory} - ${conversationId}`;
+            chatModalBody.innerHTML = `<div class="loading-chat">${t.loadingChat}</div>`;
+            chatModal.classList.add('show');
+
+            try {
+                const response = await fetch(`${API_URL}/conversation/${conversationId}`);
+                const data = await response.json();
+
+                if (data.messages && data.messages.length > 0) {
+                    const chatHistory = document.createElement('div');
+                    chatHistory.className = 'chat-history';
+
+                    data.messages.forEach(msg => {
+                        const messageDiv = document.createElement('div');
+                        // Handle both 'assistant' and 'bot' roles
+                        const role = msg.role === 'assistant' ? 'bot' : msg.role;
+                        messageDiv.className = `chat-message ${role}`;
+
+                        const labelDiv = document.createElement('div');
+                        labelDiv.className = 'chat-message-label';
+                        labelDiv.textContent = role === 'user' ? t.user : t.bot;
+                        messageDiv.appendChild(labelDiv);
+
+                        const bubbleDiv = document.createElement('div');
+                        bubbleDiv.className = 'chat-message-bubble';
+                        bubbleDiv.textContent = msg.content || '';
+                        messageDiv.appendChild(bubbleDiv);
+
+                        if (msg.timestamp) {
+                            const timeDiv = document.createElement('div');
+                            timeDiv.className = 'chat-message-time';
+                            timeDiv.textContent = new Date(msg.timestamp).toLocaleString();
+                            messageDiv.appendChild(timeDiv);
+                        }
+
+                        chatHistory.appendChild(messageDiv);
+                    });
+
+                    chatModalBody.innerHTML = '';
+                    chatModalBody.appendChild(chatHistory);
+                } else {
+                    chatModalBody.innerHTML = `<div class="loading-chat">${t.noMessages}</div>`;
+                }
+            } catch (error) {
+                console.error('Error loading chat history:', error);
+                const t = translations[currentLanguage];
+                chatModalBody.innerHTML = `<div class="loading-chat" style="color: #f44336;">${t.conversationsLoadError}</div>`;
+            }
+        }
+
+        // Add click handlers to conversation rows after they're loaded
+        function attachConversationRowHandlers() {
+            const rows = document.querySelectorAll('.conversation-row');
+            rows.forEach(row => {
+                row.addEventListener('click', (e) => {
+                    const conversationId = row.getAttribute('data-conversation-id');
+                    if (conversationId) {
+                        showChatHistory(conversationId);
+                    }
+                });
+            });
+        }
+
+        settingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const settings = {
+                welcome_message: document.getElementById('welcomeMessage').value,
+                fallback_message: document.getElementById('fallbackMessage').value,
+                tone_instructions: document.getElementById('toneInstructions').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/admin/settings`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(settings)
+                });
+
+                if (response.ok) {
+                    const t = translations[currentLanguage];
+                    successMessage.textContent = t.settingsSaved;
+                    successMessage.classList.add('show');
+                    errorMessage.classList.remove('show');
+                    setTimeout(() => {
+                        successMessage.classList.remove('show');
+                    }, 3000);
+                } else {
+                    throw new Error('Failed to save settings');
+                }
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                const t = translations[currentLanguage];
+                errorMessage.textContent = t.settingsSaveError;
+                errorMessage.classList.add('show');
+                successMessage.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+.env
+.DS_Store
+backend/conversations.json
+backend/settings.json
+backend/users.json
